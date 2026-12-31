@@ -1,0 +1,100 @@
+package net.minecraft.client.resource;
+
+import com.google.common.collect.Maps;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.util.Map;
+import net.minecraft.client.resource.metadata.ResourceMetadataSection;
+import net.minecraft.client.resource.metadata.ResourceMetadataSerializers;
+import net.minecraft.resource.Identifier;
+import org.apache.commons.io.IOUtils;
+
+public class SimpleResource implements Resource {
+    private final Map<String, ResourceMetadataSection> metadataProviders = Maps.newHashMap();
+    private final String sourceName;
+    private final Identifier location;
+    private final InputStream resource;
+    private final InputStream metadata;
+    private final ResourceMetadataSerializers metadataSerializers;
+    private boolean hasReadMetadata;
+    private JsonObject metadataJson;
+
+    public SimpleResource(String sourceName, Identifier location, InputStream resource, InputStream metadata, ResourceMetadataSerializers metadataSerializers) {
+        this.sourceName = sourceName;
+        this.location = location;
+        this.resource = resource;
+        this.metadata = metadata;
+        this.metadataSerializers = metadataSerializers;
+    }
+
+    @Override
+    public Identifier getLocation() {
+        return this.location;
+    }
+
+    @Override
+    public InputStream asStream() {
+        return this.resource;
+    }
+
+    @Override
+    public boolean hasMetadata() {
+        return this.metadata != null;
+    }
+
+    @Override
+    public <T extends ResourceMetadataSection> T getMetadata(String name) {
+        if (!this.hasMetadata()) {
+            return null;
+        }
+
+        if (this.metadataJson == null && !this.hasReadMetadata) {
+            this.hasReadMetadata = true;
+            BufferedReader bufferedReader = null;
+
+            try {
+                bufferedReader = new BufferedReader(new InputStreamReader(this.metadata));
+                this.metadataJson = new JsonParser().parse(bufferedReader).getAsJsonObject();
+            } finally {
+                IOUtils.closeQuietly(bufferedReader);
+            }
+        }
+
+        T resourceMetadataSection = (T)this.metadataProviders.get(name);
+        if (resourceMetadataSection == null) {
+            resourceMetadataSection = this.metadataSerializers.readMetadata(name, this.metadataJson);
+        }
+
+        return resourceMetadataSection;
+    }
+
+    @Override
+    public String getSourceName() {
+        return this.sourceName;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        } else if (!(object instanceof SimpleResource)) {
+            return false;
+        } else {
+            SimpleResource simpleResource = (SimpleResource)object;
+            if (this.location != null ? this.location.equals(simpleResource.location) : simpleResource.location == null) {
+                return this.sourceName != null ? this.sourceName.equals(simpleResource.sourceName) : simpleResource.sourceName == null;
+            } else {
+                return false;
+            }
+        }
+    }
+
+    @Override
+    public int hashCode() {
+        int i = this.sourceName != null ? this.sourceName.hashCode() : 0;
+        return 31 * i + (this.location != null ? this.location.hashCode() : 0);
+    }
+}

@@ -1,0 +1,11 @@
+--- a/net/minecraft/entity/ai/goal/VillagerMatingGoal.java
++++ b/net/minecraft/entity/ai/goal/VillagerMatingGoal.java
+@@ -85,7 +85,7 @@
+             return false;
+         }
+ 
+-        int i = (int)(this.village.getDoorCount() * 0.35);
++        int i = (int)((float)this.village.getDoorCount() * 0.35);
+         return this.village.getPopulationSize() < i;
+     }
+ 

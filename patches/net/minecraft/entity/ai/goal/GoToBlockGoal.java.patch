@@ -1,0 +1,20 @@
+--- a/net/minecraft/entity/ai/goal/GoToBlockGoal.java
++++ b/net/minecraft/entity/ai/goal/GoToBlockGoal.java
+@@ -39,7 +39,7 @@
+ 
+     @Override
+     public void start() {
+-        this.entity.getNavigation().moveTo(this.target.getX() + 0.5, this.target.getY() + 1, this.target.getZ() + 0.5, this.speed);
++        this.entity.getNavigation().moveTo((float)this.target.getX() + 0.5, this.target.getY() + 1, (float)this.target.getZ() + 0.5, this.speed);
+         this.activeTicks = 0;
+         this.maxActiveTicks = this.entity.getRandom().nextInt(this.entity.getRandom().nextInt(1200) + 1200) + 1200;
+     }
+@@ -54,7 +54,7 @@
+             this.reachedTarget = false;
+             this.activeTicks++;
+             if (this.activeTicks % 40 == 0) {
+-                this.entity.getNavigation().moveTo(this.target.getX() + 0.5, this.target.getY() + 1, this.target.getZ() + 0.5, this.speed);
++                this.entity.getNavigation().moveTo((float)this.target.getX() + 0.5, this.target.getY() + 1, (float)this.target.getZ() + 0.5, this.speed);
+             }
+         } else {
+             this.reachedTarget = true;

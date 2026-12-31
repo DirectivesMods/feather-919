@@ -1,0 +1,14 @@
+--- a/net/minecraft/item/SlabItem.java
++++ b/net/minecraft/item/SlabItem.java
+@@ -91,9 +91,9 @@
+     private boolean combineSlabs(ItemStack item, World player, BlockPos world, Object variant) {
+         BlockState blockState = player.getBlockState(world);
+         if (blockState.getBlock() == this.singleSlab) {
+-            Comparable comparable = blockState.get((Property<Comparable>)this.singleSlab.getVariantProperty());
++            Comparable comparable = blockState.get((Property)this.singleSlab.getVariantProperty());
+             if (comparable == variant) {
+-                BlockState blockState2 = this.doubleSlab.defaultState().set(this.singleSlab.getVariantProperty(), comparable);
++                BlockState blockState2 = this.doubleSlab.defaultState().set((Property)this.singleSlab.getVariantProperty(), comparable);
+                 if (player.isUnobstructed(this.doubleSlab.getCollisionShape(player, world, blockState2))
+                     && player.setBlockState(world, blockState2, SetBlockFlags.NOTIFY_NEIGHBORS | SetBlockFlags.NOTIFY_LISTENERS)) {
+                     player.playSound(

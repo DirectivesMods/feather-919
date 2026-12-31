@@ -1,0 +1,76 @@
+package net.minecraft.client.render.texture;
+
+import java.awt.Graphics;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import net.minecraft.block.material.MapColor;
+import net.minecraft.client.resource.manager.ResourceManager;
+import net.minecraft.item.DyeColor;
+import net.minecraft.resource.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
+public class LayeredColorMaskTexture extends AbstractTexture {
+    private static final Logger LOGGER = LogManager.getLogger();
+    private final Identifier baseLayerLocation;
+    private final List<String> layerMaskPaths;
+    private final List<DyeColor> layerColors;
+
+    public LayeredColorMaskTexture(Identifier baseLayerLocation, List<String> layerMaskPaths, List<DyeColor> layerColors) {
+        this.baseLayerLocation = baseLayerLocation;
+        this.layerMaskPaths = layerMaskPaths;
+        this.layerColors = layerColors;
+    }
+
+    @Override
+    public void load(ResourceManager resourceManager) throws IOException {
+        this.clearGlId();
+
+        BufferedImage bufferedImage2;
+        try {
+            BufferedImage bufferedImage = TextureUtil.readImage(resourceManager.getResource(this.baseLayerLocation).asStream());
+            int i = bufferedImage.getType();
+            if (i == 0) {
+                i = 6;
+            }
+
+            bufferedImage2 = new BufferedImage(bufferedImage.getWidth(), bufferedImage.getHeight(), i);
+            Graphics graphics = bufferedImage2.getGraphics();
+            graphics.drawImage(bufferedImage, 0, 0, null);
+
+            for (int j = 0; j < 17 && j < this.layerMaskPaths.size() && j < this.layerColors.size(); j++) {
+                String string = this.layerMaskPaths.get(j);
+                MapColor mapColor = this.layerColors.get(j).getMapColor();
+                if (string != null) {
+                    InputStream inputStream = resourceManager.getResource(new Identifier(string)).asStream();
+                    BufferedImage bufferedImage3 = TextureUtil.readImage(inputStream);
+                    if (bufferedImage3.getWidth() == bufferedImage2.getWidth()
+                        && bufferedImage3.getHeight() == bufferedImage2.getHeight()
+                        && bufferedImage3.getType() == 6) {
+                        for (int k = 0; k < bufferedImage3.getHeight(); k++) {
+                            for (int l = 0; l < bufferedImage3.getWidth(); l++) {
+                                int m = bufferedImage3.getRGB(l, k);
+                                if ((m & 0xFF000000) != 0) {
+                                    int n = (m & 0xFF0000) << 8 & 0xFF000000;
+                                    int o = bufferedImage.getRGB(l, k);
+                                    int p = MathHelper.mulARGB(o, mapColor.color) & 16777215;
+                                    bufferedImage3.setRGB(l, k, n | p);
+                                }
+                            }
+                        }
+
+                        bufferedImage2.getGraphics().drawImage(bufferedImage3, 0, 0, null);
+                    }
+                }
+            }
+        } catch (IOException iOException) {
+            LOGGER.error("Couldn't load layered image", iOException);
+            return;
+        }
+
+        TextureUtil.uploadTexture(this.getGlId(), bufferedImage2);
+    }
+}

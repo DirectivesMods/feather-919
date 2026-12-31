@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/render/entity/LivingEntityRenderer.java
++++ b/net/minecraft/client/render/entity/LivingEntityRenderer.java
+@@ -42,7 +42,7 @@
+     }
+ 
+     protected <V extends LivingEntity, U extends EntityRenderLayer<V>> boolean addLayer(U layer) {
+-        return this.layers.add(layer);
++        return this.layers.add((EntityRenderLayer<T>)layer);
+     }
+ 
+     protected <V extends LivingEntity, U extends EntityRenderLayer<V>> boolean removeLayer(U layer) {

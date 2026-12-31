@@ -1,0 +1,11 @@
+--- a/net/minecraft/util/IterableBuilder.java
++++ b/net/minecraft/util/IterableBuilder.java
+@@ -50,7 +50,7 @@
+         @Override
+         public Iterator<T[]> iterator() {
+             return this.iterables.length <= 0
+-                ? Collections.singletonList((T)IterableBuilder.newArray(this.type, 0)).iterator()
++                ? Collections.singletonList((T[])IterableBuilder.newArray(this.type, 0)).iterator()
+                 : new IterableBuilder.ArrayIterable.ArrayIterator<>(this.type, this.iterables);
+         }
+ 

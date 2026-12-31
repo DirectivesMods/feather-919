@@ -1,0 +1,62 @@
+package net.minecraft.entity.ai.goal;
+
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.mob.PathFinderMobEntity;
+import net.minecraft.util.math.Box;
+
+public class RevengeGoal extends TrackTargetGoal {
+    private boolean callOthersForRevenge;
+    private int lastAttackedTime;
+    private final Class[] ignoredTypes;
+
+    public RevengeGoal(PathFinderMobEntity mob, boolean callOthersForRevenge, Class... ignoredTypes) {
+        super(mob, false);
+        this.callOthersForRevenge = callOthersForRevenge;
+        this.ignoredTypes = ignoredTypes;
+        this.setControls(1);
+    }
+
+    @Override
+    public boolean canStart() {
+        int i = this.mob.getLastAttackedTime();
+        return i != this.lastAttackedTime && this.canTarget(this.mob.getAttacker(), false);
+    }
+
+    @Override
+    public void start() {
+        this.mob.setAttackTarget(this.mob.getAttacker());
+        this.lastAttackedTime = this.mob.getLastAttackedTime();
+        if (this.callOthersForRevenge) {
+            double d = this.getFollowRange();
+
+            for (PathFinderMobEntity pathFinderMobEntity : this.mob
+                .world
+                .getEntitiesOfType(
+                    this.mob.getClass(), new Box(this.mob.x, this.mob.y, this.mob.z, this.mob.x + 1.0, this.mob.y + 1.0, this.mob.z + 1.0).grown(d, 10.0, d)
+                )) {
+                if (this.mob != pathFinderMobEntity
+                    && pathFinderMobEntity.getAttackTarget() == null
+                    && !pathFinderMobEntity.isInSameTeam(this.mob.getAttacker())) {
+                    boolean bl = false;
+
+                    for (Class class_ : this.ignoredTypes) {
+                        if (pathFinderMobEntity.getClass() == class_) {
+                            bl = true;
+                            break;
+                        }
+                    }
+
+                    if (!bl) {
+                        this.setMobEntityTarget(pathFinderMobEntity, this.mob.getAttacker());
+                    }
+                }
+            }
+        }
+
+        super.start();
+    }
+
+    protected void setMobEntityTarget(PathFinderMobEntity mob, LivingEntity target) {
+        mob.setAttackTarget(target);
+    }
+}

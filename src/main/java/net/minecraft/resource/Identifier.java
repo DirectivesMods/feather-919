@@ -1,0 +1,68 @@
+package net.minecraft.resource;
+
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
+
+public class Identifier {
+    protected final String namespace;
+    protected final String path;
+
+    protected Identifier(int i, String... identifier) {
+        this.namespace = StringUtils.isEmpty(identifier[0]) ? "minecraft" : identifier[0].toLowerCase();
+        this.path = identifier[1];
+        Validate.notNull(this.path);
+    }
+
+    public Identifier(String identifier) {
+        this(0, splitIdentifier(identifier));
+    }
+
+    public Identifier(String namespace, String path) {
+        this(0, namespace, path);
+    }
+
+    protected static String[] splitIdentifier(String identifier) {
+        String[] strings = new String[]{null, identifier};
+        int i = identifier.indexOf(58);
+        if (i >= 0) {
+            strings[1] = identifier.substring(i + 1, identifier.length());
+            if (i > 1) {
+                strings[0] = identifier.substring(0, i);
+            }
+        }
+
+        return strings;
+    }
+
+    public String getPath() {
+        return this.path;
+    }
+
+    public String getNamespace() {
+        return this.namespace;
+    }
+
+    @Override
+    public String toString() {
+        return this.namespace + ':' + this.path;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        }
+
+        if (!(object instanceof Identifier)) {
+            return false;
+        }
+
+        Identifier identifier = (Identifier)object;
+        return this.namespace.equals(identifier.namespace) && this.path.equals(identifier.path);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * this.namespace.hashCode() + this.path.hashCode();
+    }
+}

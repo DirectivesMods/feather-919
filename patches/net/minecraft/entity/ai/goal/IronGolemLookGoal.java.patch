@@ -1,0 +1,18 @@
+--- a/net/minecraft/entity/ai/goal/IronGolemLookGoal.java
++++ b/net/minecraft/entity/ai/goal/IronGolemLookGoal.java
+@@ -1,5 +1,6 @@
+ package net.minecraft.entity.ai.goal;
+ 
++import net.minecraft.entity.Entity;
+ import net.minecraft.entity.living.mob.IronGolemEntity;
+ import net.minecraft.entity.living.mob.passive.VillagerEntity;
+ 
+@@ -23,7 +24,7 @@
+             return false;
+         }
+ 
+-        this.villager = this.golem.world.getNearestEntity(VillagerEntity.class, this.golem.getShape().grown(6.0, 2.0, 6.0), this.golem);
++        this.villager = (VillagerEntity)this.golem.world.<Entity>getNearestEntity(VillagerEntity.class, this.golem.getShape().grown(6.0, 2.0, 6.0), this.golem);
+         return this.villager != null;
+     }
+ 

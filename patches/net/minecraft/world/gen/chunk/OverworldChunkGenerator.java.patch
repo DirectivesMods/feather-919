@@ -1,0 +1,13 @@
+--- a/net/minecraft/world/gen/chunk/OverworldChunkGenerator.java
++++ b/net/minecraft/world/gen/chunk/OverworldChunkGenerator.java
+@@ -218,8 +218,8 @@
+             );
+         this.minLimitPerlinNoiseBuffer = this.minLimitPerlinNoise.getRegion(this.minLimitPerlinNoiseBuffer, x, y, z, 5, 33, 5, f, g, f);
+         this.maxLimitPerlinNoiseBuffer = this.maxLimitPerlinNoise.getRegion(this.maxLimitPerlinNoiseBuffer, x, y, z, 5, 33, 5, f, g, f);
+-        int var37 = false;
+-        int var36 = false;
++        int var37 = 0;
++        int var36 = 0;
+         int i = 0;
+         int j = 0;
+ 

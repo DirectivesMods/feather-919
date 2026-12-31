@@ -1,0 +1,99 @@
+package net.minecraft.inventory.menu;
+
+import net.minecraft.entity.living.mob.passive.animal.HorseBaseEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.inventory.slot.InventorySlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+
+public class HorseMenu extends InventoryMenu {
+    private Inventory inventory;
+    private HorseBaseEntity horse;
+
+    public HorseMenu(Inventory playerInventory, Inventory inventory, HorseBaseEntity horse, PlayerEntity player) {
+        this.inventory = inventory;
+        this.horse = horse;
+        int i = 3;
+        inventory.onOpen(player);
+        int j = (i - 4) * 18;
+        this.addSlot(new InventorySlot(inventory, 0, 8, 18) {
+            @Override
+            public boolean isItemAllowed(ItemStack item) {
+                return super.isItemAllowed(item) && item.getItem() == Items.SADDLE && !this.hasItem();
+            }
+        });
+        this.addSlot(new InventorySlot(inventory, 1, 8, 36) {
+            @Override
+            public boolean isItemAllowed(ItemStack item) {
+                return super.isItemAllowed(item) && horse.canHaveArmor() && HorseBaseEntity.isHorseArmor(item.getItem());
+            }
+
+            @Override
+            public boolean isActive() {
+                return horse.canHaveArmor();
+            }
+        });
+        if (horse.hasChest()) {
+            for (int k = 0; k < i; k++) {
+                for (int l = 0; l < 5; l++) {
+                    this.addSlot(new InventorySlot(inventory, 2 + l + k * 5, 80 + l * 18, 18 + k * 18));
+                }
+            }
+        }
+
+        for (int m = 0; m < 3; m++) {
+            for (int n = 0; n < 9; n++) {
+                this.addSlot(new InventorySlot(playerInventory, n + m * 9 + 9, 8 + n * 18, 102 + m * 18 + j));
+            }
+        }
+
+        for (int o = 0; o < 9; o++) {
+            this.addSlot(new InventorySlot(playerInventory, o, 8 + o * 18, 160 + j));
+        }
+    }
+
+    @Override
+    public boolean isValid(PlayerEntity player) {
+        return this.inventory.isValid(player) && this.horse.isAlive() && this.horse.distanceTo(player) < 8.0F;
+    }
+
+    @Override
+    public ItemStack quickMoveItem(PlayerEntity player, int slot) {
+        ItemStack itemStack = null;
+        InventorySlot inventorySlot = this.slots.get(slot);
+        if (inventorySlot != null && inventorySlot.hasItem()) {
+            ItemStack itemStack2 = inventorySlot.getItem();
+            itemStack = itemStack2.copy();
+            if (slot < this.inventory.getSize()) {
+                if (!this.moveItem(itemStack2, this.inventory.getSize(), this.slots.size(), true)) {
+                    return null;
+                }
+            } else if (this.getSlot(1).isItemAllowed(itemStack2) && !this.getSlot(1).hasItem()) {
+                if (!this.moveItem(itemStack2, 1, 2, false)) {
+                    return null;
+                }
+            } else if (this.getSlot(0).isItemAllowed(itemStack2)) {
+                if (!this.moveItem(itemStack2, 0, 1, false)) {
+                    return null;
+                }
+            } else if (this.inventory.getSize() <= 2 || !this.moveItem(itemStack2, 2, this.inventory.getSize(), false)) {
+                return null;
+            }
+
+            if (itemStack2.size == 0) {
+                inventorySlot.setItem(null);
+            } else {
+                inventorySlot.markDirty();
+            }
+        }
+
+        return itemStack;
+    }
+
+    @Override
+    public void close(PlayerEntity player) {
+        super.close(player);
+        this.inventory.onClose(player);
+    }
+}

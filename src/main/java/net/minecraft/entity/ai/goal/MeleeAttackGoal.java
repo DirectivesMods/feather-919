@@ -1,0 +1,121 @@
+package net.minecraft.entity.ai.goal;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.pathing.Path;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.mob.PathFinderMobEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+public class MeleeAttackGoal extends Goal {
+    World world;
+    protected PathFinderMobEntity entity;
+    int attackCooldown;
+    double speed;
+    boolean pauseWhenMobIdle;
+    Path path;
+    Class<? extends Entity> targetType;
+    private int updateCountdownTicks;
+    private double targetX;
+    private double targetY;
+    private double targetZ;
+
+    public MeleeAttackGoal(PathFinderMobEntity entity, Class<? extends Entity> targetType, double speed, boolean pauseWhenMobIdle) {
+        this(entity, speed, pauseWhenMobIdle);
+        this.targetType = targetType;
+    }
+
+    public MeleeAttackGoal(PathFinderMobEntity entity, double speed, boolean pauseWhenMobIdle) {
+        this.entity = entity;
+        this.world = entity.world;
+        this.speed = speed;
+        this.pauseWhenMobIdle = pauseWhenMobIdle;
+        this.setControls(3);
+    }
+
+    @Override
+    public boolean canStart() {
+        LivingEntity livingEntity = this.entity.getAttackTarget();
+        if (livingEntity == null) {
+            return false;
+        }
+
+        if (!livingEntity.isAlive()) {
+            return false;
+        }
+
+        if (this.targetType != null && !this.targetType.isAssignableFrom(livingEntity.getClass())) {
+            return false;
+        }
+
+        this.path = this.entity.getNavigation().findPath(livingEntity);
+        return this.path != null;
+    }
+
+    @Override
+    public boolean shouldContinue() {
+        LivingEntity livingEntity = this.entity.getAttackTarget();
+        if (livingEntity == null) {
+            return false;
+        } else if (!livingEntity.isAlive()) {
+            return false;
+        } else {
+            return !this.pauseWhenMobIdle ? !this.entity.getNavigation().isDone() : this.entity.isValidGoalTarget(new BlockPos(livingEntity));
+        }
+    }
+
+    @Override
+    public void start() {
+        this.entity.getNavigation().moveAlong(this.path, this.speed);
+        this.updateCountdownTicks = 0;
+    }
+
+    @Override
+    public void stop() {
+        this.entity.getNavigation().stop();
+    }
+
+    @Override
+    public void tick() {
+        LivingEntity livingEntity = this.entity.getAttackTarget();
+        this.entity.getLookControl().setLookatValues(livingEntity, 30.0F, 30.0F);
+        double d = this.entity.squaredDistanceTo(livingEntity.x, livingEntity.getShape().minY, livingEntity.z);
+        double e = this.getReach(livingEntity);
+        this.updateCountdownTicks--;
+        if ((this.pauseWhenMobIdle || this.entity.getMobVisibilityCache().canSee(livingEntity))
+            && this.updateCountdownTicks <= 0
+            && (
+                this.targetX == 0.0 && this.targetY == 0.0 && this.targetZ == 0.0
+                    || livingEntity.squaredDistanceTo(this.targetX, this.targetY, this.targetZ) >= 1.0
+                    || this.entity.getRandom().nextFloat() < 0.05F
+            )) {
+            this.targetX = livingEntity.x;
+            this.targetY = livingEntity.getShape().minY;
+            this.targetZ = livingEntity.z;
+            this.updateCountdownTicks = 4 + this.entity.getRandom().nextInt(7);
+            if (d > 1024.0) {
+                this.updateCountdownTicks += 10;
+            } else if (d > 256.0) {
+                this.updateCountdownTicks += 5;
+            }
+
+            if (!this.entity.getNavigation().moveTo(livingEntity, this.speed)) {
+                this.updateCountdownTicks += 15;
+            }
+        }
+
+        this.attackCooldown = Math.max(this.attackCooldown - 1, 0);
+        if (d <= e && this.attackCooldown <= 0) {
+            this.attackCooldown = 20;
+            if (this.entity.getDisplayItemInHand() != null) {
+                this.entity.swingArm();
+            }
+
+            this.entity.tryDamage(livingEntity);
+        }
+    }
+
+    protected double getReach(LivingEntity target) {
+        return this.entity.width * 2.0F * (this.entity.width * 2.0F) + target.width;
+    }
+}

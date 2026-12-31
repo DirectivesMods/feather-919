@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/render/texture/TextureAtlas.java
++++ b/net/minecraft/client/render/texture/TextureAtlas.java
+@@ -49,7 +49,7 @@
+         this.missingSprite.setHeight(16);
+         int[][] js = new int[this.maxMipLevel + 1][];
+         js[0] = is;
+-        this.missingSprite.setFrames(Lists.newArrayList(js));
++        this.missingSprite.setFrames(Lists.<int[][]>newArrayList(js));
+     }
+ 
+     @Override

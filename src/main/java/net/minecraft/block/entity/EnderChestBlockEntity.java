@@ -1,0 +1,86 @@
+package net.minecraft.block.entity;
+
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.util.Tickable;
+
+public class EnderChestBlockEntity extends BlockEntity implements Tickable {
+    public float animationProgress;
+    public float lastAnimationProgress;
+    public int viewerCount;
+    private int ticks;
+
+    @Override
+    public void tick() {
+        if (++this.ticks % 20 * 4 == 0) {
+            this.world.addBlockEvent(this.pos, Blocks.ENDER_CHEST, 1, this.viewerCount);
+        }
+
+        this.lastAnimationProgress = this.animationProgress;
+        int i = this.pos.getX();
+        int j = this.pos.getY();
+        int k = this.pos.getZ();
+        float f = 0.1F;
+        if (this.viewerCount > 0 && this.animationProgress == 0.0F) {
+            double d = i + 0.5;
+            double e = k + 0.5;
+            this.world.playSound(d, j + 0.5, e, "random.chestopen", 0.5F, this.world.random.nextFloat() * 0.1F + 0.9F);
+        }
+
+        if (this.viewerCount == 0 && this.animationProgress > 0.0F || this.viewerCount > 0 && this.animationProgress < 1.0F) {
+            float g = this.animationProgress;
+            if (this.viewerCount > 0) {
+                this.animationProgress += f;
+            } else {
+                this.animationProgress -= f;
+            }
+
+            if (this.animationProgress > 1.0F) {
+                this.animationProgress = 1.0F;
+            }
+
+            float h = 0.5F;
+            if (this.animationProgress < h && g >= h) {
+                double l = i + 0.5;
+                double m = k + 0.5;
+                this.world.playSound(l, j + 0.5, m, "random.chestclosed", 0.5F, this.world.random.nextFloat() * 0.1F + 0.9F);
+            }
+
+            if (this.animationProgress < 0.0F) {
+                this.animationProgress = 0.0F;
+            }
+        }
+    }
+
+    @Override
+    public boolean doEvent(int type, int data) {
+        if (type == 1) {
+            this.viewerCount = data;
+            return true;
+        } else {
+            return super.doEvent(type, data);
+        }
+    }
+
+    @Override
+    public void markRemoved() {
+        this.clearBlockCache();
+        super.markRemoved();
+    }
+
+    public void onOpen() {
+        this.viewerCount++;
+        this.world.addBlockEvent(this.pos, Blocks.ENDER_CHEST, 1, this.viewerCount);
+    }
+
+    public void onClose() {
+        this.viewerCount--;
+        this.world.addBlockEvent(this.pos, Blocks.ENDER_CHEST, 1, this.viewerCount);
+    }
+
+    public boolean isValid(PlayerEntity player) {
+        return this.world.getBlockEntity(this.pos) != this
+            ? false
+            : !(player.squaredDistanceTo(this.pos.getX() + 0.5, this.pos.getY() + 0.5, this.pos.getZ() + 0.5) > 64.0);
+    }
+}

@@ -1,0 +1,92 @@
+package net.minecraft.util.math;
+
+import com.google.common.base.Objects;
+
+public class Vec3i implements Comparable<Vec3i> {
+    public static final Vec3i ZERO = new Vec3i(0, 0, 0);
+    private final int x;
+    private final int y;
+    private final int z;
+
+    public Vec3i(int x, int y, int z) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    public Vec3i(double x, double y, double z) {
+        this(MathHelper.floor(x), MathHelper.floor(y), MathHelper.floor(z));
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) {
+            return true;
+        } else if (!(object instanceof Vec3i)) {
+            return false;
+        } else {
+            Vec3i vec3i = (Vec3i)object;
+            if (this.getX() != vec3i.getX()) {
+                return false;
+            } else {
+                return this.getY() != vec3i.getY() ? false : this.getZ() == vec3i.getZ();
+            }
+        }
+    }
+
+    @Override
+    public int hashCode() {
+        return (this.getY() + this.getZ() * 31) * 31 + this.getX();
+    }
+
+    public int compareTo(Vec3i o) {
+        if (this.getY() == o.getY()) {
+            return this.getZ() == o.getZ() ? this.getX() - o.getX() : this.getZ() - o.getZ();
+        } else {
+            return this.getY() - o.getY();
+        }
+    }
+
+    public int getX() {
+        return this.x;
+    }
+
+    public int getY() {
+        return this.y;
+    }
+
+    public int getZ() {
+        return this.z;
+    }
+
+    public Vec3i cross(Vec3i vec) {
+        return new Vec3i(
+            this.getY() * vec.getZ() - this.getZ() * vec.getY(),
+            this.getZ() * vec.getX() - this.getX() * vec.getZ(),
+            this.getX() * vec.getY() - this.getY() * vec.getX()
+        );
+    }
+
+    public double squaredDistanceTo(double x, double y, double z) {
+        double d = this.getX() - x;
+        double e = this.getY() - y;
+        double f = this.getZ() - z;
+        return d * d + e * e + f * f;
+    }
+
+    public double squaredDistanceToCenter(double x, double y, double z) {
+        double d = this.getX() + 0.5 - x;
+        double e = this.getY() + 0.5 - y;
+        double f = this.getZ() + 0.5 - z;
+        return d * d + e * e + f * f;
+    }
+
+    public double squaredDistanceTo(Vec3i vec) {
+        return this.squaredDistanceTo(vec.getX(), vec.getY(), vec.getZ());
+    }
+
+    @Override
+    public String toString() {
+        return Objects.toStringHelper(this).add("x", this.getX()).add("y", this.getY()).add("z", this.getZ()).toString();
+    }
+}

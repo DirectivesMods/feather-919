@@ -1,0 +1,29 @@
+--- a/net/minecraft/client/resource/model/BlockModelShaper.java
++++ b/net/minecraft/client/resource/model/BlockModelShaper.java
+@@ -290,7 +290,7 @@
+             @Override
+             protected ModelIdentifier getModelLocation(BlockState state) {
+                 Map<Property, Comparable> map = Maps.newLinkedHashMap(state.values());
+-                String string = DirtBlock.VARIANT.getName(map.remove(DirtBlock.VARIANT));
++                String string = DirtBlock.VARIANT.getName((DirtBlock.Variant)map.remove(DirtBlock.VARIANT));
+                 if (DirtBlock.Variant.PODZOL != state.get(DirtBlock.VARIANT)) {
+                     map.remove(DirtBlock.SNOWY);
+                 }
+@@ -302,7 +302,7 @@
+             @Override
+             protected ModelIdentifier getModelLocation(BlockState state) {
+                 Map<Property, Comparable> map = Maps.newLinkedHashMap(state.values());
+-                String string = StoneSlabBlock.VARIANT.getName(map.remove(StoneSlabBlock.VARIANT));
++                String string = StoneSlabBlock.VARIANT.getName((StoneSlabBlock.Variant)map.remove(StoneSlabBlock.VARIANT));
+                 map.remove(StoneSlabBlock.SEAMLESS);
+                 String string2 = state.get(StoneSlabBlock.SEAMLESS) ? "all" : "normal";
+                 return new ModelIdentifier(string + "_double_slab", string2);
+@@ -312,7 +312,7 @@
+             @Override
+             protected ModelIdentifier getModelLocation(BlockState state) {
+                 Map<Property, Comparable> map = Maps.newLinkedHashMap(state.values());
+-                String string = RedSandstoneSlabBlock.VARIANT.getName(map.remove(RedSandstoneSlabBlock.VARIANT));
++                String string = RedSandstoneSlabBlock.VARIANT.getName((RedSandstoneSlabBlock.Variant)map.remove(RedSandstoneSlabBlock.VARIANT));
+                 map.remove(StoneSlabBlock.SEAMLESS);
+                 String string2 = state.get(RedSandstoneSlabBlock.SEAMLESS) ? "all" : "normal";
+                 return new ModelIdentifier(string + "_double_slab", string2);

@@ -1,0 +1,43 @@
+package net.minecraft.entity.ai.goal;
+
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.mob.passive.animal.tameable.TameableEntity;
+
+public class OwnerHurtGoal extends TrackTargetGoal {
+    TameableEntity pet;
+    LivingEntity target;
+    private int ownerLastAttackedTime;
+
+    public OwnerHurtGoal(TameableEntity pet) {
+        super(pet, false);
+        this.pet = pet;
+        this.setControls(1);
+    }
+
+    @Override
+    public boolean canStart() {
+        if (!this.pet.isTamed()) {
+            return false;
+        }
+
+        LivingEntity livingEntity = this.pet.getOwner();
+        if (livingEntity == null) {
+            return false;
+        }
+
+        this.target = livingEntity.getLastAttackedMob();
+        int i = livingEntity.getLastAttackTime();
+        return i != this.ownerLastAttackedTime && this.canTarget(this.target, false) && this.pet.shouldAttack(this.target, livingEntity);
+    }
+
+    @Override
+    public void start() {
+        this.mob.setAttackTarget(this.target);
+        LivingEntity livingEntity = this.pet.getOwner();
+        if (livingEntity != null) {
+            this.ownerLastAttackedTime = livingEntity.getLastAttackTime();
+        }
+
+        super.start();
+    }
+}

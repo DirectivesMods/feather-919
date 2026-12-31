@@ -1,0 +1,11 @@
+--- a/net/minecraft/client/resource/model/VariantModelLocationProvider.java
++++ b/net/minecraft/client/resource/model/VariantModelLocationProvider.java
+@@ -27,7 +27,7 @@
+         if (this.property == null) {
+             string = Block.REGISTRY.getKey(state.getBlock()).toString();
+         } else {
+-            string = ((Property<Comparable>)this.property).getName(map.remove(this.property));
++            string = ((Property)this.property).getName(map.remove(this.property));
+         }
+ 
+         if (this.suffix != null) {

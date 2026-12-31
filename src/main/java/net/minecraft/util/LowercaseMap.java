@@ -1,0 +1,72 @@
+package net.minecraft.util;
+
+import com.google.common.collect.Maps;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Set;
+import java.util.Map.Entry;
+
+public class LowercaseMap<V> implements Map<String, V> {
+    private final Map<String, V> delegate = Maps.newLinkedHashMap();
+
+    @Override
+    public int size() {
+        return this.delegate.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return this.delegate.isEmpty();
+    }
+
+    @Override
+    public boolean containsKey(Object object) {
+        return this.delegate.containsKey(object.toString().toLowerCase());
+    }
+
+    @Override
+    public boolean containsValue(Object object) {
+        return this.delegate.containsKey(object);
+    }
+
+    @Override
+    public V get(Object object) {
+        return this.delegate.get(object.toString().toLowerCase());
+    }
+
+    public V put(String key, V value) {
+        return this.delegate.put(key.toLowerCase(), value);
+    }
+
+    @Override
+    public V remove(Object object) {
+        return this.delegate.remove(object.toString().toLowerCase());
+    }
+
+    @Override
+    public void putAll(Map<? extends String, ? extends V> map) {
+        for (Entry<? extends String, ? extends V> entry : map.entrySet()) {
+            this.put(entry.getKey(), (V)entry.getValue());
+        }
+    }
+
+    @Override
+    public void clear() {
+        this.delegate.clear();
+    }
+
+    @Override
+    public Set<String> keySet() {
+        return this.delegate.keySet();
+    }
+
+    @Override
+    public Collection<V> values() {
+        return this.delegate.values();
+    }
+
+    @Override
+    public Set<Entry<String, V>> entrySet() {
+        return this.delegate.entrySet();
+    }
+}

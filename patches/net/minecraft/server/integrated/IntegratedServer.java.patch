@@ -1,0 +1,11 @@
+--- a/net/minecraft/server/integrated/IntegratedServer.java
++++ b/net/minecraft/server/integrated/IntegratedServer.java
+@@ -125,7 +125,7 @@
+     }
+ 
+     @Override
+-    protected void tick() {
++    public void tick() {
+         boolean bl = this.paused;
+         this.paused = Minecraft.getInstance().getNetworkHandler() != null && Minecraft.getInstance().isPaused();
+         if (!bl && this.paused) {

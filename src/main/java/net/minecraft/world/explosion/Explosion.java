@@ -1,0 +1,224 @@
+package net.minecraft.world.explosion;
+
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Sets;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.BlockState;
+import net.minecraft.enchantment.ProtectionEnchantment;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.PrimedTntEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.living.LivingEntity;
+import net.minecraft.entity.living.player.PlayerEntity;
+import net.minecraft.entity.particle.ParticleType;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.ornithemc.feather.constants.SetBlockFlags;
+
+public class Explosion {
+    private final boolean createFire;
+    private final boolean destructive;
+    private final Random random = new Random();
+    private final World world;
+    private final double x;
+    private final double y;
+    private final double z;
+    private final Entity source;
+    private final float power;
+    private final List<BlockPos> damagedBlocks = Lists.newArrayList();
+    private final Map<PlayerEntity, Vec3d> damagedPlayers = Maps.newHashMap();
+
+    public Explosion(World world, Entity source, double x, double y, double z, float power, List<BlockPos> damagedBlocks) {
+        this(world, source, x, y, z, power, false, true, damagedBlocks);
+    }
+
+    public Explosion(
+        World world, Entity source, double x, double y, double z, float power, boolean createFire, boolean destructive, List<BlockPos> damagedBlocks
+    ) {
+        this(world, source, x, y, z, power, createFire, destructive);
+        this.damagedBlocks.addAll(damagedBlocks);
+    }
+
+    public Explosion(World world, Entity source, double x, double y, double z, float power, boolean createFire, boolean destructive) {
+        this.world = world;
+        this.source = source;
+        this.power = power;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.createFire = createFire;
+        this.destructive = destructive;
+    }
+
+    public void damageEntities() {
+        Set<BlockPos> set = Sets.newHashSet();
+        int i = 16;
+
+        for (int j = 0; j < 16; j++) {
+            for (int k = 0; k < 16; k++) {
+                for (int l = 0; l < 16; l++) {
+                    if (j == 0 || j == 15 || k == 0 || k == 15 || l == 0 || l == 15) {
+                        double d = j / 15.0F * 2.0F - 1.0F;
+                        double e = k / 15.0F * 2.0F - 1.0F;
+                        double f = l / 15.0F * 2.0F - 1.0F;
+                        double g = Math.sqrt(d * d + e * e + f * f);
+                        d /= g;
+                        e /= g;
+                        f /= g;
+                        float h = this.power * (0.7F + this.world.random.nextFloat() * 0.6F);
+                        double m = this.x;
+                        double n = this.y;
+                        double o = this.z;
+                        float p = 0.3F;
+
+                        while (h > 0.0F) {
+                            BlockPos blockPos = new BlockPos(m, n, o);
+                            BlockState blockState = this.world.getBlockState(blockPos);
+                            if (blockState.getBlock().getMaterial() != Material.AIR) {
+                                float q = this.source != null
+                                    ? this.source.getBlastResistance(this, this.world, blockPos, blockState)
+                                    : blockState.getBlock().getBlastResistance(null);
+                                h -= (q + 0.3F) * 0.3F;
+                            }
+
+                            if (h > 0.0F && (this.source == null || this.source.canExplodeBlock(this, this.world, blockPos, blockState, h))) {
+                                set.add(blockPos);
+                            }
+
+                            m += d * 0.3F;
+                            n += e * 0.3F;
+                            o += f * 0.3F;
+                            h -= 0.22500001F;
+                        }
+                    }
+                }
+            }
+        }
+
+        this.damagedBlocks.addAll(set);
+        float r = this.power * 2.0F;
+        int s = MathHelper.floor(this.x - r - 1.0);
+        int t = MathHelper.floor(this.x + r + 1.0);
+        int u = MathHelper.floor(this.y - r - 1.0);
+        int v = MathHelper.floor(this.y + r + 1.0);
+        int w = MathHelper.floor(this.z - r - 1.0);
+        int x = MathHelper.floor(this.z + r + 1.0);
+        List<Entity> list = this.world.getEntities(this.source, new Box(s, u, w, t, v, x));
+        Vec3d vec3d = new Vec3d(this.x, this.y, this.z);
+
+        for (int y = 0; y < list.size(); y++) {
+            Entity entity = list.get(y);
+            if (!entity.isImmuneToExplosions()) {
+                double z = entity.distanceTo(this.x, this.y, this.z) / r;
+                if (z <= 1.0) {
+                    double aa = entity.x - this.x;
+                    double ab = entity.y + entity.getEyeHeight() - this.y;
+                    double ac = entity.z - this.z;
+                    double ad = MathHelper.sqrt(aa * aa + ab * ab + ac * ac);
+                    if (ad != 0.0) {
+                        aa /= ad;
+                        ab /= ad;
+                        ac /= ad;
+                        double ae = this.world.getBlockDensity(vec3d, entity.getShape());
+                        double af = (1.0 - z) * ae;
+                        entity.takeDamage(DamageSource.explosion(this), (int)((af * af + af) / 2.0 * 8.0 * r + 1.0));
+                        double ag = ProtectionEnchantment.modifyExplosionDamage(entity, af);
+                        entity.velocityX += aa * ag;
+                        entity.velocityY += ab * ag;
+                        entity.velocityZ += ac * ag;
+                        if (entity instanceof PlayerEntity && !((PlayerEntity)entity).abilities.invulnerable) {
+                            this.damagedPlayers.put((PlayerEntity)entity, new Vec3d(aa * af, ab * af, ac * af));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    public void damageBlocks(boolean createFire) {
+        this.world
+            .playSound(this.x, this.y, this.z, "random.explode", 4.0F, (1.0F + (this.world.random.nextFloat() - this.world.random.nextFloat()) * 0.2F) * 0.7F);
+        if (!(this.power < 2.0F) && this.destructive) {
+            this.world.addParticle(ParticleType.EXPLOSION_HUGE, this.x, this.y, this.z, 1.0, 0.0, 0.0);
+        } else {
+            this.world.addParticle(ParticleType.EXPLOSION_LARGE, this.x, this.y, this.z, 1.0, 0.0, 0.0);
+        }
+
+        if (this.destructive) {
+            for (BlockPos blockPos : this.damagedBlocks) {
+                Block block = this.world.getBlockState(blockPos).getBlock();
+                if (createFire) {
+                    double d = blockPos.getX() + this.world.random.nextFloat();
+                    double e = blockPos.getY() + this.world.random.nextFloat();
+                    double f = blockPos.getZ() + this.world.random.nextFloat();
+                    double g = d - this.x;
+                    double h = e - this.y;
+                    double i = f - this.z;
+                    double j = MathHelper.sqrt(g * g + h * h + i * i);
+                    g /= j;
+                    h /= j;
+                    i /= j;
+                    double k = 0.5 / (j / this.power + 0.1);
+                    k *= this.world.random.nextFloat() * this.world.random.nextFloat() + 0.3F;
+                    g *= k;
+                    h *= k;
+                    i *= k;
+                    this.world
+                        .addParticle(ParticleType.EXPLOSION_NORMAL, (d + this.x * 1.0) / 2.0, (e + this.y * 1.0) / 2.0, (f + this.z * 1.0) / 2.0, g, h, i);
+                    this.world.addParticle(ParticleType.SMOKE_NORMAL, d, e, f, g, h, i);
+                }
+
+                if (block.getMaterial() != Material.AIR) {
+                    if (block.shouldDropItemsOnExplosion(this)) {
+                        block.dropItems(this.world, blockPos, this.world.getBlockState(blockPos), 1.0F / this.power, 0);
+                    }
+
+                    this.world.setBlockState(blockPos, Blocks.AIR.defaultState(), SetBlockFlags.NOTIFY_NEIGHBORS | SetBlockFlags.NOTIFY_LISTENERS);
+                    block.onExploded(this.world, blockPos, this);
+                }
+            }
+        }
+
+        if (this.createFire) {
+            for (BlockPos blockPos2 : this.damagedBlocks) {
+                if (this.world.getBlockState(blockPos2).getBlock().getMaterial() == Material.AIR
+                    && this.world.getBlockState(blockPos2.down()).getBlock().isOpaque()
+                    && this.random.nextInt(3) == 0) {
+                    this.world.setBlockState(blockPos2, Blocks.FIRE.defaultState());
+                }
+            }
+        }
+    }
+
+    public Map<PlayerEntity, Vec3d> getDamagedPlayers() {
+        return this.damagedPlayers;
+    }
+
+    public LivingEntity getSource() {
+        if (this.source == null) {
+            return null;
+        } else if (this.source instanceof PrimedTntEntity) {
+            return ((PrimedTntEntity)this.source).getIgniter();
+        } else {
+            return this.source instanceof LivingEntity ? (LivingEntity)this.source : null;
+        }
+    }
+
+    public void clearDamagedBlocks() {
+        this.damagedBlocks.clear();
+    }
+
+    public List<BlockPos> getDamagedBlocks() {
+        return this.damagedBlocks;
+    }
+}
